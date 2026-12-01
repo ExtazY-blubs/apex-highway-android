@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>APEX HIGHWAY 2.0 — Android & Web Edition</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(56, 189, 248, 0.35);
+      --accent: #38bdf8;
+      --accent2: #f43f5e;
+      --gold: #facc15;
+      --green: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      touch-action: none;
+    }
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at center, #111827 0%, #050811 100%);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 540px;
+      box-shadow: 0 0 45px rgba(0, 0, 0, 0.85);
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: env(safe-area-inset-top, 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 540px;
+      padding: 10px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-pill {
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      padding: 6px 11px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 78px;
+    }
+    .hud-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .hud-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-val.gold { color: var(--gold); }
+    .hud-val.cyan { color: var(--accent); }
+
+    .bars-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .bar-box {
+      flex: 1;
+      background: rgba(9, 13, 22, 0.82);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 5px 8px;
+    }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      letter-spacing: 0.05em;
+    }
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.08s linear;
+      border-radius: 99px;
+    }
+    #nitro-fill { background: linear-gradient(90deg, #0284c7, #38bdf8, #a5f3fc); }
+    #shield-fill { background: linear-gradient(90deg, #059669, #34d399); width: 0%; }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .icon-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Touch Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 540px;
+      padding: 0 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .ctrl-cluster {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .t-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 2px solid rgba(56, 189, 248, 0.38);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      transition: transform 0.06s, background 0.06s;
+    }
+    .t-btn span {
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .t-btn.active, .t-btn:active {
+      transform: scale(0.93);
+      background: rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8;
+    }
+    .t-btn.nitro-btn {
+      border-color: rgba(250, 204, 21, 0.55);
+      background: rgba(250, 204, 21, 0.14);
+    }
+    .t-btn.nitro-btn.active {
+      background: rgba(250, 204, 21, 0.42);
+    }
+    .t-btn.brake-btn {
+      width: 56px;
+      border-color: rgba(244, 63, 94, 0.48);
+    }
+
+    /* Overlay Menus */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      max-width: 540px;
+      margin: 0 auto;
+      background: rgba(6, 10, 19, 0.86);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px;
+      z-index: 20;
+      overflow-y: auto;
+    }
+    .hidden { display: none !important; }
+
+    .brand-header {
+      text-align: center;
+      margin-top: 4px;
+    }
+    .badge-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 6px;
+    }
+    .brand-header h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #fff 20%, #38bdf8 60%, #f43f5e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .wallet-bar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .wallet-chip {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 12px 0 10px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .tab-btn {
+      padding: 8px 4px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #06101d;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .select-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+    .select-card.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+    }
+    .select-card.locked {
+      opacity: 0.85;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 7px;
+      line-height: 1.3;
+    }
+    .stat-mini {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10px;
+      color: #cbd5e1;
+    }
+    .stat-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stat-line span { width: 44px; }
+    .mini-track {
+      flex: 1;
+      height: 5px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .mini-fill {
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .color-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 10px 0 4px;
+    }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.25);
+      cursor: pointer;
+    }
+    .swatch.active {
+      transform: scale(1.18);
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(255,255,255,0.6);
+    }
+
+    .upgrade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .upg-item {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .upg-info h4 { font-size: 13px; font-weight: 800; }
+    .upg-info p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .upg-btn {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #090d16;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      min-width: 84px;
+    }
+    .upg-btn:disabled {
+      background: rgba(255,255,255,0.12);
+      color: var(--muted);
+      cursor: default;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.45);
+      margin-top: 10px;
+    }
+    .primary-btn:active { transform: scale(0.98); }
+
+    .settings-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .toggle-chip {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Game Over Box */
+    .summary-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      margin: auto 0;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .sum-box {
+      background: rgba(9, 13, 22, 0.75);
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .sum-box .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .sum-box .val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+  </style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Live Race HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-pill">
+        <span class="hud-label">Score</span>
+        <span class="hud-val" id="hud-score">0</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Speed</span>
+        <span class="hud-val cyan" id="hud-speed">120 KM/H</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Coins</span>
+        <span class="hud-val gold" id="hud-coins">0</span>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="btn-sound" title="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="Pause">⏸</button>
+      </div>
+    </div>
+    <div class="bars-row">
+      <div class="bar-box">
+        <div class="bar-head"><span>⚡ NITRO</span><span id="nitro-pct">100%</span></div>
+        <div class="bar-track"><div class="bar-fill" id="nitro-fill"></div></div>
+      </div>
+      <div class="bar-box">
+        <div class="bar-head"><span>🛡 SHIELD</span><span id="shield-txt">OFF</span></div>
+        <div class="bar-track"><div class="bar-fill" id="shield-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android Multi-Touch Controls -->
+  <div id="touch-controls">
+    <div class="ctrl-cluster">
+      <button class="t-btn" id="ctrl-left">◀<span>LEFT</span></button>
+      <button class="t-btn" id="ctrl-right">▶<span>RIGHT</span></button>
+    </div>
+    <div class="ctrl-cluster">
+      <button class="t-btn brake-btn" id="ctrl-brake">▼<span>BRAKE</span></button>
+      <button class="t-btn nitro-btn" id="ctrl-nitro">🔥<span>NITRO</span></button>
+    </div>
+  </div>
+
+  <!-- Main Menu / Garage / Maps -->
+  <div class="overlay" id="menu-overlay">
+    <div>
+      <div class="brand-header">
+        <div class="badge-tag">Android Release v2.0 • 4 Maps • 4 Cars</div>
+        <h1>APEX HIGHWAY</h1>
+        <div class="wallet-bar">
+          <div class="wallet-chip">🪙 <span id="total-coins">0</span></div>
+          <div class="wallet-chip">🏆 Best: <span id="best-score">0</span></div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="cars">🏎 GARAGE</button>
+        <button class="tab-btn" data-tab="maps">🗺 MAPS</button>
+        <button class="tab-btn" data-tab="upgrades">⚙ TUNING</button>
+      </div>
+
+      <!-- Tab 1: Cars -->
+      <div id="tab-cars">
+        <div class="card-grid" id="cars-grid"></div>
+        <div class="color-row" id="color-picker"></div>
+      </div>
+
+      <!-- Tab 2: Maps -->
+      <div id="tab-maps" class="hidden">
+        <div class="card-grid" id="maps-grid"></div>
+      </div>
+
+      <!-- Tab 3: Upgrades -->
+      <div id="tab-upgrades" class="hidden">
+        <div class="upgrade-list" id="upgrades-list"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="settings-strip">
+        <button class="toggle-chip" id="btn-tilt">📱 Tilt Steer: OFF</button>
+        <span>Swipe, Tap Buttons, or Arrows</span>
+      </div>
+      <button class="primary-btn" id="btn-start">RACE NOW</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="overlay hidden" id="gameover-overlay">
+    <div class="summary-card">
+      <div class="badge-tag" style="color:#f43f5e;border-color:#f43f5e;">WRECKED</div>
+      <h2 style="font-size:26px;font-weight:900;margin-top:4px;">RUN COMPLETE</h2>
+      <p id="go-map-label" style="font-size:12px;color:var(--muted);margin-top:2px;">Neon Midnight • 1.0x</p>
+
+      <div class="summary-grid">
+        <div class="sum-box">
+          <div class="lbl">Final Score</div>
+          <div class="val" id="go-score">0</div>
+        </div>
+        <div class="sum-box">
+          <div class="lbl">Coins Earned</div>
+          <div class="val" style="color:var(--gold);" id="go-coins">+0</div>
+        </div>
+        <div class="sum-box">
+          <div class="lbl">Near Misses</div>
+          <div class="val" style="color:var(--accent);" id="go-misses">0</div>
+        </div>
+        <div class="sum-box">
+          <div class="lbl">Distance</div>
+          <div class="val" id="go-dist">0 m</div>
+        </div>
+      </div>
+
+      <button class="primary-btn" id="btn-retry">RACE AGAIN</button>
+      <button class="toggle-chip" id="btn-garage" style="width:100%;margin-top:10px;padding:11px;">BACK TO GARAGE & MAPS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // --- Persistent Save State ---
+  const defaultSave = {
+    coins: 500,
+    bestScore: 0,
+    selectedCar: 'viper',
+    unlockedCars: ['viper'],
+    selectedMap: 'neon',
+    carColor: '#ef4444',
+    upgrades: { engine: 1, nitro: 1, magnet: 1, shield: 1 },
+    sound: true,
+    tilt: false
+  };
+  let save = Object.assign({}, defaultSave, JSON.parse(localStorage.getItem('apex_highway_v2') || '{}'));
+  save.upgrades = Object.assign({}, defaultSave.upgrades, save.upgrades);
+  function persist() {
+    localStorage.setItem('apex_highway_v2', JSON.stringify(save));
+    document.getElementById('total-coins').textContent = save.coins.toLocaleString();
+    document.getElementById('best-score').textContent = save.bestScore.toLocaleString();
+  }
+
+  // --- Game Catalog: 4 Cars & 4 Maps ---
+  const CARS = [
+    {
+      id: 'viper',
+      name: 'Viper GT-R',
+      tag: 'Balanced Coupe',
+      price: 0,
+      speed: 72,
+      handling: 75,
+      nitro: 70,
+      w: 38, h: 72,
+      style: 'coupe',
+      perk: 'Balanced all-round grip'
+    },
+    {
+      id: 'drift',
+      name: 'Drift King RX',
+      tag: 'JDM Widebody',
+      price: 1000,
+      speed: 78,
+      handling: 96,
+      nitro: 80,
+      w: 40, h: 70,
+      style: 'jdm',
+      perk: '2x Near-Miss Score & Coins'
+    },
+    {
+      id: 'titan',
+      name: 'Titan Interceptor',
+      tag: 'Armored Muscle',
+      price: 2200,
+      speed: 84,
+      handling: 68,
+      nitro: 75,
+      w: 42, h: 76,
+      style: 'muscle',
+      perk: 'Starts with free Energy Shield'
+    },
+    {
+      id: 'hyper',
+      name: 'Phantom Hyper',
+      tag: 'V12 Prototype',
+      price: 3800,
+      speed: 98,
+      handling: 88,
+      nitro: 98,
+      w: 37, h: 74,
+      style: 'hyper',
+      perk: 'Extreme Top Speed & +40% Nitro'
+    }
+  ];
+
+  const MAPS = [
+    {
+      id: 'neon',
+      name: 'Neon Midnight',
+      mult: 1.0,
+      desc: 'Cyber city expressway with glowing lane guides.',
+      bg: '#070b14',
+      shoulder: '#0f172a',
+      road: '#1e293b',
+      edgeL: '#f43f5e',
+      edgeR: '#38bdf8',
+      lane: 'rgba(255,255,255,0.38)',
+      weather: 'none',
+      trafficRate: 1.0
+    },
+    {
+      id: 'sunset',
+      name: 'Sunset Coast',
+      mult: 1.25,
+      desc: 'Golden hour oceanfront highway with palm borders.',
+      bg: '#2b142c',
+      shoulder: '#d97706',
+      road: '#292524',
+      edgeL: '#fbbf24',
+      edgeR: '#fb7185',
+      lane: 'rgba(254, 240, 138, 0.5)',
+      weather: 'palms',
+      trafficRate: 1.12
+    },
+    {
+      id: 'rain',
+      name: 'Cyber Rain',
+      mult: 1.5,
+      desc: 'Slick midnight storm with heavy rain & high payout.',
+      bg: '#040911',
+      shoulder: '#0b1320',
+      road: '#111827',
+      edgeL: '#22d3ee',
+      edgeR: '#818cf8',
+      lane: 'rgba(56, 189, 248, 0.45)',
+      weather: 'rain',
+      trafficRate: 1.25
+    },
+    {
+      id: 'desert',
+      name: 'Desert Canyon',
+      mult: 1.8,
+      desc: 'Red rock gorge with blowing sand & fast convoys.',
+      bg: '#451a03',
+      shoulder: '#b45309',
+      road: '#27272a',
+      edgeL: '#f97316',
+      edgeR: '#facc15',
+      lane: 'rgba(253, 224, 71, 0.45)',
+      weather: 'sand',
+      trafficRate: 1.38
+    }
+  ];
+
+  const COLORS = ['#ef4444', '#38bdf8', '#facc15', '#10b981', '#a855f7', '#f8fafc'];
+
+  const UPGRADE_META = [
+    { key: 'engine', name: 'Twin-Turbo Engine', desc: 'Increases top speed & acceleration' },
+    { key: 'nitro', name: 'Nitrous Oxide Tank', desc: 'Longer boost & faster recharge' },
+    { key: 'magnet', name: 'Neodymium Coin Magnet', desc: 'Pulls nearby coins across lanes' },
+    { key: 'shield', name: 'Aegis Shield Core', desc: 'Extends invulnerability shield duration' }
+  ];
+
+  // --- Web Audio Synthesizer ---
+  let audioCtx = null;
+  function playTone(freq, type, dur, vol = 0.08, slideTo = null) {
+    if (!save.sound) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  // --- UI Rendering ---
+  function renderMenu() {
+    persist();
+    // Cars
+    const carsGrid = document.getElementById('cars-grid');
+    carsGrid.innerHTML = '';
+    CARS.forEach(c => {
+      const unlocked = save.unlockedCars.includes(c.id);
+      const selected = save.selectedCar === c.id;
+      const card = document.createElement('div');
+      card.className = `select-card ${selected ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`;
+      card.innerHTML = `
+        <div class="card-title">
+          <span>${c.name}</span>
+          <span style="font-size:11px;color:${unlocked ? '#34d399' : '#facc15'}">${unlocked ? (selected ? 'ACTIVE' : 'OWNED') : '🪙 ' + c.price}</span>
+        </div>
+        <div class="card-sub">${c.perk}</div>
+        <div class="stat-mini">
+          <div class="stat-line"><span>SPEED</span><div class="mini-track"><div class="mini-fill" style="width:${c.speed}%"></div></div></div>
+          <div class="stat-line"><span>GRIP</span><div class="mini-track"><div class="mini-fill" style="width:${c.handling}%"></div></div></div>
+          <div class="stat-line"><span>NITRO</span><div class="mini-track"><div class="mini-fill" style="width:${c.nitro}%"></div></div></div>
+        </div>
+      `;
+      card.onclick = () => {
+        if (unlocked) {
+          save.selectedCar = c.id;
+          playTone(520, 'triangle', 0.08);
+          renderMenu();
+        } else if (save.coins >= c.price) {
+          save.coins -= c.price;
+          save.unlockedCars.push(c.id);
+          save.selectedCar = c.id;
+          playTone(660, 'sine', 0.25, 0.12, 990);
+          renderMenu();
+        } else {
+          playTone(180, 'sawtooth', 0.15, 0.08);
+        }
+      };
+      carsGrid.appendChild(card);
+    });
+
+    // Colors
+    const picker = document.getElementById('color-picker');
+    picker.innerHTML = '';
+    COLORS.forEach(col => {
+      const sw = document.createElement('div');
+      sw.className = `swatch ${save.carColor === col ? 'active' : ''}`;
+      sw.style.background = col;
+      sw.onclick = () => {
+        save.carColor = col;
+        playTone(440, 'sine', 0.06);
+        renderMenu();
+      };
+      picker.appendChild(sw);
+    });
+
+    // Maps
+    const mapsGrid = document.getElementById('maps-grid');
+    mapsGrid.innerHTML = '';
+    MAPS.forEach(m => {
+      const selected = save.selectedMap === m.id;
+      const card = document.createElement('div');
+      card.className = `select-card ${selected ? 'selected' : ''}`;
+      card.style.borderLeft = `4px solid ${m.edgeL}`;
+      card.innerHTML = `
+        <div class="card-title">
+          <span>${m.name}</span>
+          <span style="font-size:11px;color:#38bdf8">${m.mult}x PTS</span>
+        </div>
+        <div class="card-sub">${m.desc}</div>
+        <div style="display:flex;gap:5px;margin-top:4px;">
+          <span style="width:14px;height:14px;border-radius:4px;background:${m.road};border:1px solid #fff3"></span>
+          <span style="width:14px;height:14px;border-radius:4px;background:${m.edgeL}"></span>
+          <span style="width:14px;height:14px;border-radius:4px;background:${m.edgeR}"></span>
+        </div>
+      `;
+      card.onclick = () => {
+        save.selectedMap = m.id;
+        playTone(580, 'triangle', 0.08);
+        renderMenu();
+      };
+      mapsGrid.appendChild(card);
+    });
+
+    // Upgrades
+    const upgList = document.getElementById('upgrades-list');
+    upgList.innerHTML = '';
+    UPGRADE_META.forEach(u => {
+      const lvl = save.upgrades[u.key];
+      const maxLvl = 5;
+      const cost = lvl * 450;
+      const row = document.createElement('div');
+      row.className = 'upg-item';
+      row.innerHTML = `
+        <div class="upg-info">
+          <h4>${u.name} <span style="color:var(--accent)">Lv.${lvl}/${maxLvl}</span></h4>
+          <p>${u.desc}</p>
+        </div>
+        <button class="upg-btn" ${lvl >= maxLvl || save.coins < cost ? 'disabled' : ''}>
+          ${lvl >= maxLvl ? 'MAXED' : '🪙 ' + cost}
+        </button>
+      `;
+      row.querySelector('button').onclick = () => {
+        if (lvl < maxLvl && save.coins >= cost) {
+          save.coins -= cost;
+          save.upgrades[u.key]++;
+          playTone(700, 'sine', 0.2, 0.1, 1050);
+          renderMenu();
+        }
+      };
+      upgList.appendChild(row);
+    });
+
+    document.getElementById('btn-tilt').textContent = `📱 Tilt Steer: ${save.tilt ? 'ON' : 'OFF'}`;
+  }
+
+  // Tabs logic
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.tab;
+      ['cars', 'maps', 'upgrades'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target);
+      });
+    };
+  });
+
+  document.getElementById('btn-tilt').onclick = async () => {
+    if (!save.tilt && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+    }
+    save.tilt = !save.tilt;
+    renderMenu();
+  };
+
+  // --- Canvas & Game Engine ---
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = 420, H = 760;
+
+  function resize() {
+    const wrap = document.getElementById('game-wrap');
+    W = Math.min(wrap.clientWidth, 540);
+    H = wrap.clientHeight;
+    canvas.width = W;
+    canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const keys = { left: false, right: false, nitro: false, brake: false };
+  let tiltGamma = 0;
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') keys.nitro = true;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.brake = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') keys.nitro = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.brake = false;
+  });
+
+  window.addEventListener('deviceorientation', e => {
+    if (e.gamma !== null) tiltGamma = e.gamma;
+  });
+
+  function bindTouch(id, prop) {
+    const el = document.getElementById(id);
+    const on = (e) => { e.preventDefault(); keys[prop] = true; el.classList.add('active'); };
+    const off = (e) => { e.preventDefault(); keys[prop] = false; el.classList.remove('active'); };
+    el.addEventListener('touchstart', on, { passive: false });
+    el.addEventListener('touchend', off, { passive: false });
+    el.addEventListener('touchcancel', off, { passive: false });
+    el.addEventListener('mousedown', on);
+    el.addEventListener('mouseup', off);
+    el.addEventListener('mouseleave', off);
+  }
+  bindTouch('ctrl-left', 'left');
+  bindTouch('ctrl-right', 'right');
+  bindTouch('ctrl-nitro', 'nitro');
+  bindTouch('ctrl-brake', 'brake');
+
+  // Swipe support on canvas
+  let touchStartX = null;
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (touchStartX !== null && e.touches.length === 1) {
+      const dx = e.touches[0].clientX - touchStartX;
+      keys.left = dx < -14;
+      keys.right = dx > 14;
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => {
+    touchStartX = null;
+    keys.left = false;
+    keys.right = false;
+  });
+
+  // --- Active Run State ---
+  let state = 'menu'; // menu, playing, paused, gameover
+  let activeCar = CARS[0];
+  let activeMap = MAPS[0];
+  let player = {};
+  let traffic = [];
+  let items = [];
+  let particles = [];
+  let weatherDrops = [];
+  let roadsideProps = [];
+  let floatTexts = [];
+  let roadScroll = 0;
+  let score = 0;
+  let runCoins = 0;
+  let distance = 0;
+  let nearMisses = 0;
+  let combo = 1;
+  let comboTimer = 0;
+  let spawnTimer = 0;
+  let itemTimer = 0;
+  let shakeTime = 0;
+  let lastTime = 0;
+
+  function startGame() {
+    activeCar = CARS.find(c => c.id === save.selectedCar) || CARS[0];
+    activeMap = MAPS.find(m => m.id === save.selectedMap) || MAPS[0];
+
+    const speedBonus = (save.upgrades.engine - 1) * 35;
+    const baseSpeed = 310 + activeCar.speed * 2.2 + speedBonus;
+
+    player = {
+      x: W / 2,
+      y: H - 155,
+      w: activeCar.w,
+      h: activeCar.h,
+      vx: 0,
+      baseSpeed: baseSpeed,
+      speed: baseSpeed,
+      nitro: 100,
+      maxNitro: activeCar.id === 'hyper' ? 140 : 100 + (save.upgrades.nitro - 1) * 15,
+      shield: activeCar.id === 'titan' ? 6.0 : 0,
+      tiltAngle: 0
+    };
+    player.nitro = player.maxNitro;
+
+    traffic = [];
+    items = [];
+    particles = [];
+    floatTexts = [];
+    weatherDrops = [];
+    roadsideProps = [];
+    score = 0;
+    runCoins = 0;
+    distance = 0;
+    nearMisses = 0;
+    combo = 1;
+    comboTimer = 0;
+    spawnTimer = 0;
+    itemTimer = 0;
+
+    // Init weather particles
+    const count = activeMap.weather === 'rain' ? 75 : activeMap.weather === 'sand' ? 50 : 0;
+    for (let i = 0; i < count; i++) {
+      weatherDrops.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        l: 10 + Math.random() * 14,
+        s: 450 + Math.random() * 350
+      });
+    }
+
+    // Init roadside scenery
+    for (let y = 0; y < H + 120; y += 110) {
+      roadsideProps.push({ y, side: -1, type: Math.random() });
+      roadsideProps.push({ y: y + 55, side: 1, type: Math.random() });
+    }
+
+    document.getElementById('menu-overlay').classList.add('hidden');
+    document.getElementById('gameover-overlay').classList.add('hidden');
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('touch-controls').style.display = 'flex';
+
+    state = 'playing';
+    lastTime = performance.now();
+    playTone(320, 'sawtooth', 0.25, 0.08, 640);
+    requestAnimationFrame(loop);
+  }
+
+  function addFloatText(x, y, txt, color = '#facc15') {
+    floatTexts.push({ x, y, txt, color, life: 0.95 });
+  }
+
+  function spawnTraffic() {
+    const roadMargin = W * 0.13;
+    const roadW = W - roadMargin * 2;
+    const lanes = 4;
+    const laneW = roadW / lanes;
+    const lane = Math.floor(Math.random() * lanes);
+    const cx = roadMargin + laneW * (lane + 0.5);
+
+    // Avoid overlapping existing traffic
+    if (traffic.some(t => Math.abs(t.x - cx) < 35 && t.y < 140)) return;
+
+    const types = [
+      { w: 36, h: 68, color: '#64748b', speedMult: 0.52, style: 'sedan' },
+      { w: 38, h: 72, color: '#3b82f6', speedMult: 0.62, style: 'sport' },
+      { w: 44, h: 98, color: '#eab308', speedMult: 0.42, style: 'truck' },
+      { w: 37, h: 70, color: '#ec4899', speedMult: 0.68, style: 'coupe' }
+    ];
+    const t = types[Math.floor(Math.random() * types.length)];
+    traffic.push({
+      x: cx,
+      y: -90,
+      w: t.w,
+      h: t.h,
+      color: t.color,
+      style: t.style,
+      speed: player.baseSpeed * t.speedMult,
+      nearMissed: false
+    });
+  }
+
+  function spawnCollectible() {
+    const roadMargin = W * 0.14;
+    const roadW = W - roadMargin * 2;
+    const x = roadMargin + 20 + Math.random() * (roadW - 40);
+    const r = Math.random();
+    const type = r < 0.72 ? 'coin' : r < 0.88 ? 'nitro' : 'shield';
+    items.push({ x, y: -30, r: 13, type, pulse: 0 });
+  }
+
+  function drawCar(ctx, x, y, w, h, color, style, isPlayer, shieldActive, nitroActive, tilt = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.roundRect(-w/2 + 4, -h/2 + 6, w, h, 9);
+    ctx.fill();
+
+    // Headlight beams
+    if (isPlayer) {
+      const grad = ctx.createLinearGradient(0, -h/2, 0, -h/2 - 115);
+      grad.addColorStop(0, 'rgba(224, 242, 254, 0.35)');
+      grad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-w*0.35, -h/2);
+      ctx.lineTo(-w*0.95, -h/2 - 115);
+      ctx.lineTo(w*0.95, -h/2 - 115);
+      ctx.lineTo(w*0.35, -h/2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Nitro flames
+    if (isPlayer && nitroActive) {
+      const fl = 18 + Math.random() * 14;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-w*0.28, h/2);
+      ctx.lineTo(-w*0.18, h/2 + fl);
+      ctx.lineTo(-w*0.06, h/2);
+      ctx.moveTo(w*0.06, h/2);
+      ctx.lineTo(w*0.18, h/2 + fl);
+      ctx.lineTo(w*0.28, h/2);
+      ctx.fill();
+    }
+
+    // Main Chassis
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(-w/2, -h/2, w, h, style === 'truck' ? 5 : 10);
+    ctx.fill();
+
+    // Roof / Cabin
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    if (style === 'truck') {
+      ctx.fillRect(-w*0.42, -h*0.44, w*0.84, h*0.22);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillRect(-w*0.4, -h*0.15, w*0.8, h*0.58);
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(-w*0.36, -h*0.22, w*0.72, h*0.44, 6);
+      ctx.fill();
+    }
+
+    // Racing Stripes / Spoiler
+    if (isPlayer) {
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillRect(-2.5, -h/2 + 2, 5, h - 4);
+      // Carbon rear wing
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-w/2 - 2, h/2 - 7, w + 4, 5);
+    }
+
+    // Headlights & Taillights
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-w*0.4, -h/2 + 1, 6, 3);
+    ctx.fillRect(w*0.4 - 6, -h/2 + 1, 6, 3);
+
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(-w*0.4, h/2 - 3, 7, 3);
+    ctx.fillRect(w*0.4 - 7, h/2 - 3, 7, 3);
+
+    // Shield Aura
+    if (shieldActive) {
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(w, h) * 0.64, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function update(dt) {
+    const roadMargin = W * 0.13;
+    const roadW = W - roadMargin * 2;
+    const leftBound = roadMargin + player.w / 2 + 4;
+    const rightBound = W - roadMargin - player.w / 2 - 4;
+
+    // Speed & Nitro
+    const nitroAvailable = keys.nitro && player.nitro > 2;
+    const brakeActive = keys.brake;
+    const targetSpeed = nitroAvailable
+      ? player.baseSpeed * 1.58
+      : brakeActive
+      ? player.baseSpeed * 0.62
+      : player.baseSpeed;
+
+    player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 6);
+    player.baseSpeed += dt * 4.2; // gradual acceleration over time
+
+    const nitroDrain = Math.max(16, 28 - (save.upgrades.nitro - 1) * 2.5);
+    const nitroRegen = 7 + (save.upgrades.nitro - 1) * 1.5;
+
+    if (nitroAvailable) {
+      player.nitro = Math.max(0, player.nitro - nitroDrain * dt);
+      if (Math.random() < 0.45) {
+        particles.push({
+          x: player.x + (Math.random() - 0.5) * 16,
+          y: player.y + player.h / 2 + 6,
+          vx: (Math.random() - 0.5) * 40,
+          vy: 140 + Math.random() * 80,
+          life: 0.35,
+          color: '#38bdf8'
+        });
+      }
+    } else {
+      player.nitro = Math.min(player.maxNitro, player.nitro + nitroRegen * dt);
+    }
+
+    if (player.shield > 0) player.shield = Math.max(0, player.shield - dt);
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 1;
+    }
+
+    // Steering
+    const steerForce = (260 + activeCar.handling * 2.1);
+    let steerInput = 0;
+    if (keys.left) steerInput -= 1;
+    if (keys.right) steerInput += 1;
+    if (save.tilt && Math.abs(tiltGamma) > 3) {
+      steerInput = Math.max(-1.2, Math.min(1.2, tiltGamma / 22));
+    }
+
+    player.vx += (steerInput * steerForce - player.vx) * Math.min(1, dt * 14);
+    player.x += player.vx * dt;
+    player.x = Math.max(leftBound, Math.min(rightBound, player.x));
+    player.tiltAngle = (player.vx / steerForce) * 0.16;
+
+    // Road scroll & scoring
+    roadScroll = (roadScroll + player.speed * dt) % 60;
+    distance += (player.speed * dt) / 10;
+    score += (player.speed * dt * 0.12) * activeMap.mult * combo;
+
+    // Roadside props
+    roadsideProps.forEach(p => {
+      p.y += player.speed * dt;
+      if (p.y > H + 60) {
+        p.y = -60;
+        p.type = Math.random();
+      }
+    });
+
+    // Weather
+    weatherDrops.forEach(d => {
+      d.y += (d.s + player.speed * 0.4) * dt;
+      if (activeMap.weather === 'sand') d.x += 180 * dt;
+      if (d.y > H) { d.y = -20; d.x = Math.random() * W; }
+      if (d.x > W) d.x = 0;
+    });
+
+    // Spawning
+    spawnTimer += dt * activeMap.trafficRate;
+    const spawnInterval = Math.max(0.48, 1.25 - (player.baseSpeed - 350) / 700);
+    if (spawnTimer >= spawnInterval) {
+      spawnTimer = 0;
+      spawnTraffic();
+    }
+
+    itemTimer += dt;
+    if (itemTimer >= 0.95) {
+      itemTimer = 0;
+      spawnCollectible();
+    }
+
+    // Traffic update & collision
+    for (let i = traffic.length - 1; i >= 0; i--) {
+      const t = traffic[i];
+      t.y += (player.speed - t.speed) * dt;
+
+      const dx = Math.abs(player.x - t.x);
+      const dy = Math.abs(player.y - t.y);
+      const hitW = (player.w + t.w) * 0.43;
+      const hitH = (player.h + t.h) * 0.44;
+
+      // Near miss detection
+      if (!t.nearMissed && dy < hitH + 18 && dx >= hitW && dx < hitW + 34 && t.y > player.y - 10) {
+        t.nearMissed = true;
+        nearMisses++;
+        combo = Math.min(5, combo + 1);
+        comboTimer = 3.2;
+        const missBonus = (activeCar.id === 'drift' ? 100 : 50) * combo;
+        score += missBonus;
+        runCoins += activeCar.id === 'drift' ? 4 : 2;
+        player.nitro = Math.min(player.maxNitro, player.nitro + 12);
+        addFloatText(player.x, player.y - 45, `NEAR MISS x${combo}! +${missBonus}`, '#38bdf8');
+        playTone(620, 'triangle', 0.1, 0.08, 880);
+      }
+
+      // Collision
+      if (dx < hitW && dy < hitH) {
+        if (player.shield > 0) {
+          // Smash through with shield!
+          for (let k = 0; k < 18; k++) {
+            particles.push({
+              x: t.x, y: t.y,
+              vx: (Math.random() - 0.5) * 320,
+              vy: (Math.random() - 0.5) * 320,
+              life: 0.5,
+              color: '#34d399'
+            });
+          }
+          traffic.splice(i, 1);
+          score += 150;
+          shakeTime = 0.2;
+          addFloatText(t.x, t.y, 'SHIELD SMASH +150', '#34d399');
+          playTone(220, 'sawtooth', 0.2, 0.12, 90);
+          continue;
+        } else {
+          // Crash -> Game Over
+          shakeTime = 0.4;
+          playTone(130, 'sawtooth', 0.45, 0.16, 40);
+          endGame();
+          return;
+        }
+      }
+
+      if (t.y > H + 120) traffic.splice(i, 1);
+    }
+
+    // Collectibles & Coin Magnet
+    const magnetRadius = 35 + (save.upgrades.magnet - 1) * 42;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += player.speed * dt;
+      it.pulse += dt * 6;
+
+      const dist = Math.hypot(player.x - it.x, player.y - it.y);
+      if (it.type === 'coin' && dist < magnetRadius) {
+        it.x += (player.x - it.x) * Math.min(1, dt * 10);
+        it.y += (player.y - it.y) * Math.min(1, dt * 10);
+      }
+
+      if (dist < player.w * 0.65 + it.r) {
+        if (it.type === 'coin') {
+          runCoins += 5;
+          score += 25;
+          playTone(880, 'sine', 0.08, 0.07, 1200);
+        } else if (it.type === 'nitro') {
+          player.nitro = Math.min(player.maxNitro, player.nitro + 45);
+          addFloatText(player.x, player.y - 40, 'NITRO +45%', '#38bdf8');
+          playTone(540, 'triangle', 0.16, 0.09, 980);
+        } else if (it.type === 'shield') {
+          player.shield = 6 + (save.upgrades.shield - 1) * 1.8;
+          addFloatText(player.x, player.y - 40, 'SHIELD ACTIVE', '#34d399');
+          playTone(440, 'sine', 0.22, 0.1, 760);
+        }
+        items.splice(i, 1);
+        continue;
+      }
+
+      if (it.y > H + 40) items.splice(i, 1);
+    }
+
+    // Particles & Floating Texts
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.y -= 48 * dt;
+      f.life -= dt;
+      if (f.life <= 0) floatTexts.splice(i, 1);
+    }
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+    // Update HUD
+    document.getElementById('hud-score').textContent = Math.floor(score).toLocaleString();
+    document.getElementById('hud-speed').textContent = `${Math.floor(player.speed * 0.42)} KM/H`;
+    document.getElementById('hud-coins').textContent = runCoins;
+    document.getElementById('nitro-fill').style.width = `${(player.nitro / player.maxNitro) * 100}%`;
+    document.getElementById('nitro-pct').textContent = `${Math.round((player.nitro / player.maxNitro) * 100)}%`;
+    document.getElementById('shield-fill').style.width = `${Math.min(100, (player.shield / 10) * 100)}%`;
+    document.getElementById('shield-txt').textContent = player.shield > 0 ? `${player.shield.toFixed(1)}s` : 'OFF';
+  }
+
+  function draw() {
+    ctx.save();
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+    }
+
+    const roadMargin = W * 0.13;
+    const roadW = W - roadMargin * 2;
+
+    // Background / Shoulders
+    ctx.fillStyle = activeMap.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = activeMap.shoulder;
+    ctx.fillRect(roadMargin - 14, 0, roadW + 28, H);
+
+    // Roadside Scenery Props
+    roadsideProps.forEach(p => {
+      const px = p.side < 0 ? roadMargin * 0.45 : W - roadMargin * 0.45;
+      if (activeMap.id === 'sunset') {
+        // Palm trees
+        ctx.fillStyle = '#065f46';
+        ctx.beginPath();
+        ctx.arc(px, p.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (activeMap.id === 'desert') {
+        // Canyon rocks
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.arc(px, p.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Neon street pylons
+        ctx.fillStyle = p.side < 0 ? activeMap.edgeL : activeMap.edgeR;
+        ctx.fillRect(px - 3, p.y - 8, 6, 16);
+      }
+    });
+
+    // Main Asphalt
+    ctx.fillStyle = activeMap.road;
+    ctx.fillRect(roadMargin, 0, roadW, H);
+
+    // Wet reflection sheen on Cyber Rain
+    if (activeMap.id === 'rain') {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
+      ctx.fillRect(roadMargin + roadW * 0.2, 0, roadW * 0.6, H);
+    }
+
+    // Glowing Edge Rails
+    ctx.fillStyle = activeMap.edgeL;
+    ctx.fillRect(roadMargin - 4, 0, 5, H);
+    ctx.fillStyle = activeMap.edgeR;
+    ctx.fillRect(W - roadMargin - 1, 0, 5, H);
+
+    // 4-Lane Dashed Dividers
+    ctx.strokeStyle = activeMap.lane;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([30, 30]);
+    ctx.lineDashOffset = -roadScroll;
+    for (let l = 1; l < 4; l++) {
+      const lx = roadMargin + (roadW / 4) * l;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, H);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Collectibles
+    items.forEach(it => {
+      const s = 1 + Math.sin(it.pulse) * 0.14;
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.scale(s, s);
+      if (it.type === 'coin') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, 0, it.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#713f12';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', 0, 1);
+      } else if (it.type === 'nitro') {
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.arc(0, 0, it.r + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡', 0, 1);
+      } else {
+        ctx.fillStyle = '#059669';
+        ctx.beginPath();
+        ctx.arc(0, 0, it.r + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🛡', 0, 1);
+      }
+      ctx.restore();
+    });
+
+    // Traffic Cars
+    traffic.forEach(t => {
+      drawCar(ctx, t.x, t.y, t.w, t.h, t.color, t.style, false, false, false, 0);
+    });
+
+    // Player Car
+    drawCar(
+      ctx,
+      player.x,
+      player.y,
+      player.w,
+      player.h,
+      save.carColor,
+      activeCar.style,
+      true,
+      player.shield > 0,
+      keys.nitro && player.nitro > 2,
+      player.tiltAngle
+    );
+
+    // Particles
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life * 2);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Weather Overlay
+    if (activeMap.weather === 'rain') {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      weatherDrops.forEach(d => {
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - 3, d.y + d.l);
+      });
+      ctx.stroke();
+    } else if (activeMap.weather === 'sand') {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+      weatherDrops.forEach(d => {
+        ctx.fillRect(d.x, d.y, 5, 2);
+      });
+    }
+
+    // Floating Callouts
+    floatTexts.forEach(f => {
+      ctx.globalAlpha = Math.min(1, f.life * 1.4);
+      ctx.fillStyle = f.color;
+      ctx.font = '900 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.txt, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    if (state !== 'playing') return;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function endGame() {
+    state = 'gameover';
+    const finalScore = Math.floor(score);
+    save.coins += runCoins;
+    if (finalScore > save.bestScore) save.bestScore = finalScore;
+    persist();
+
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('touch-controls').style.display = 'none';
+    document.getElementById('go-map-label').textContent = `${activeMap.name} • ${activeMap.mult}x Multiplier`;
+    document.getElementById('go-score').textContent = finalScore.toLocaleString();
+    document.getElementById('go-coins').textContent = `+${runCoins}`;
+    document.getElementById('go-misses').textContent = nearMisses;
+    document.getElementById('go-dist').textContent = `${Math.floor(distance)} m`;
+    document.getElementById('gameover-overlay').classList.remove('hidden');
+  }
+
+  // Buttons
+  document.getElementById('btn-start').onclick = startGame;
+  document.getElementById('btn-retry').onclick = startGame;
+  document.getElementById('btn-garage').onclick = () => {
+    document.getElementById('gameover-overlay').classList.add('hidden');
+    document.getElementById('menu-overlay').classList.remove('hidden');
+    renderMenu();
+  };
+  document.getElementById('btn-sound').onclick = () => {
+    save.sound = !save.sound;
+    document.getElementById('btn-sound').textContent = save.sound ? '🔊' : '🔇';
+    persist();
+  };
+  document.getElementById('btn-pause').onclick = () => {
+    if (state === 'playing') {
+      state = 'paused';
+      document.getElementById('btn-pause').textContent = '▶';
+    } else if (state === 'paused') {
+      state = 'playing';
+      document.getElementById('btn-pause').textContent = '⏸';
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+  };
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  renderMenu();
+})();
+</script>
+</body>
+</html>
